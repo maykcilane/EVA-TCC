@@ -1,0 +1,18 @@
+import time
+from eva_lib import *
+
+while not botao_apertado():
+    cor = ler_cor(1000)["centro"]   # le o sensor UMA vez
+
+    if cor == "branco":
+        # saiu da linha: curva para a direita
+        motor1(20, "frente", 40)    # roda esquerda mais rapida
+        motor2(20, "frente", 15)    # roda direita mais devagar
+    else:
+        # em cima do preto: curva para a esquerda
+        motor1(20, "frente", 15)
+        motor2(20, "frente", 40)
+
+    time.sleep_ms(10)
+
+parar()

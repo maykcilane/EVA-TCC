@@ -1,0 +1,90 @@
+# Seguidor de linha PROPORCIONAL com desvio de obstaculo
+# Quando acha um objeto a 10 cm: para e contorna
+# (vira 90, anda 20, vira 90, anda 50, vira 90, anda 20, vira 90)
+# e continua seguindo a linha.
+# Aperte o botao para parar.
+import time
+from eva_lib import *
+
+BASE = 50      # velocidade das duas rodas na reta (1 a 100)
+KP = 0.6       # ganho: quanto maior, mais forte a correcao
+PRETO = 25     # abaixo de 25% o sensor esta vendo a linha (igual a ler_cor(1000))
+PASSOS = 20    # passos de cada comando
+
+DISTANCIA = 10  # cm: com o objeto mais perto que isso, contorna
+LADO = 20       # cm que anda para o lado
+FRENTE = 40     # cm que anda para passar o objeto
+
+# motor1 = roda esquerda, motor2 = roda direita
+
+
+def contornar():
+    parar()
+    aguardar_parada()
+    mostrar_mensagem("EVA", "Obstaculo!")
+
+    girar(90, sentido="direita")     # 1. vira para sair da linha
+    aguardar_parada()
+    andar(LADO)                      #    anda 20 para o lado
+    aguardar_parada()
+    girar(90, sentido="esquerda")    # 2. fica de frente de novo
+    aguardar_parada()
+    andar(FRENTE)                    #    anda 50 e passa o objeto
+    aguardar_parada()
+    girar(90, sentido="esquerda")    # 3. vira para o lado da linha
+    aguardar_parada()
+    andar(LADO)                      #    anda 20 e volta para a linha
+    aguardar_parada()
+    girar(90, sentido="direita")     # 4. fica de frente para o caminho
+    aguardar_parada()
+    limpar_tela()
+
+
+botao_foi_apertado()   # limpa algum clique antigo
+ultimo_lado = "esquerda"
+contador = 0
+
+while not botao_foi_apertado():
+    # olha o ultrassom de 5 em 5 voltas (cada leitura demora ate 30 ms)
+    contador = contador + 1
+    if contador >= 5:
+        contador = 0
+        if ler_distancia_cm() < DISTANCIA:
+            contornar()
+            continue
+
+    leitura = ler_percentual()      # 0 a 100 nos 3 sensores (preto = baixo)
+    esquerda = leitura["esquerda"]
+    centro = leitura["centro"]
+    direita = leitura["direita"]
+
+    if esquerda > PRETO and centro > PRETO and direita > PRETO:
+        # perdeu a linha: vira para o lado em que viu por ultimo
+        if ultimo_lado == "esquerda":
+            motor2(PASSOS, "frente", BASE)
+        else:
+            motor1(PASSOS, "frente", BASE)
+    else:
+        # erro: positivo = linha para a esquerda, negativo = para a direita
+        erro = direita - esquerda
+        correcao = KP * erro
+
+        vel_esq = int(BASE - correcao)
+        vel_dir = int(BASE + correcao)
+
+        # a velocidade tem que ficar entre 1 e 100
+        vel_esq = max(1, min(100, vel_esq))
+        vel_dir = max(1, min(100, vel_dir))
+
+        motor1(PASSOS, "frente", vel_esq)
+        motor2(PASSOS, "frente", vel_dir)
+
+        if erro > 0:
+            ultimo_lado = "esquerda"
+        elif erro < 0:
+            ultimo_lado = "direita"
+
+    time.sleep_ms(10)
+
+parar()
+mostrar_mensagem("EVA", "Parado")

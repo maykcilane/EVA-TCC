@@ -1,0 +1,12 @@
+# Convertido do Open Roberta para a eva_lib
+from eva_lib import *
+pass  # NAO CONVERTIDO: Color.MAGENTA = Color(315,50,15)
+pass  # NAO CONVERTIDO: Color.BLUE = Color(225,20,20)
+pass  # NAO CONVERTIDO: Color.AZURE = Color(200,20,20)
+pass  # NAO CONVERTIDO: Color.CYAN = Color(150,20,20)
+pass  # NAO CONVERTIDO: Color.YELLOW = Color(55,35,35)
+pass  # NAO CONVERTIDO: Color.RED = Color(350,35,35)
+pass  # NAO CONVERTIDO: Color.BLACK = Color(0,10,10)
+pass  # NAO CONVERTIDO: Color.WHITE = Color(0,0,70)
+while True:
+    mostrar_mensagem(str(ler_percentual("centro")))

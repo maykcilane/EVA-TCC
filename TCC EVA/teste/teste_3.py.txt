@@ -1,0 +1,5 @@
+# Convertido do Open Roberta para a eva_lib
+from eva_lib import *
+while True:
+    girar(180, velocidade=30, sentido="direita")
+    aguardar_parada()

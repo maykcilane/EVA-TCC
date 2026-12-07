@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor Open Roberta → EVA</title>
+<style>
+  :root {
+    --fundo: #f4f6f5;
+    --painel: #ffffff;
+    --borda: #d6dcd9;
+    --texto: #1d2522;
+    --suave: #5b6863;
+    --acento: #0f766e;
+    --acento-escuro: #0b5d57;
+    --codigo-fundo: #fbfcfb;
+    --erro: #b42318;
+    --erro-fundo: #fdecea;
+    --aviso: #9a6700;
+    --aviso-fundo: #fff6dd;
+    --info: #175cd3;
+    --info-fundo: #eaf2ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #121816;
+      --painel: #1a2220;
+      --borda: #2e3a36;
+      --texto: #e3ebe8;
+      --suave: #9aa8a3;
+      --acento: #2bb3a6;
+      --acento-escuro: #239a8f;
+      --codigo-fundo: #151c1a;
+      --erro: #ff8a80;
+      --erro-fundo: #3a1f1d;
+      --aviso: #f5c451;
+      --aviso-fundo: #352c14;
+      --info: #8ab4ff;
+      --info-fundo: #1b2840;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fundo);
+    color: var(--texto);
+    line-height: 1.45;
+  }
+  header {
+    padding: 22px 28px 14px;
+    border-bottom: 1px solid var(--borda);
+    background: var(--painel);
+  }
+  header h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+  header h1 span { color: var(--acento); }
+  header p { margin: 4px 0 0; color: var(--suave); font-size: 0.95rem; }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    padding: 18px 28px 8px;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) {
+    header, main { padding-left: 12px; padding-right: 12px; }
+    #avisos, details { margin-left: 12px; margin-right: 12px; }
+    textarea, pre.saida { min-height: 300px; }
+  }
+  section.painel {
+    min-width: 0;
+    background: var(--painel);
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .barra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--borda);
+    flex-wrap: wrap;
+  }
+  .barra h2 { font-size: 0.95rem; margin: 0 auto 0 2px; }
+  button, .nome-arquivo {
+    font: inherit;
+    font-size: 0.88rem;
+    border-radius: 7px;
+    border: 1px solid var(--borda);
+    background: var(--painel);
+    color: var(--texto);
+    padding: 6px 12px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--acento); }
+  button.principal {
+    background: var(--acento);
+    border-color: var(--acento);
+    color: #fff;
+    font-weight: 600;
+  }
+  button.principal:hover { background: var(--acento-escuro); }
+  .nome-arquivo { width: 9.5em; font-family: ui-monospace, Consolas, monospace; }
+  textarea, pre.saida {
+    margin: 0;
+    flex: 1;
+    min-height: 430px;
+    max-height: 62vh;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 0 0 10px 10px;
+    background: var(--codigo-fundo);
+    color: var(--texto);
+    font: 0.86rem/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+    tab-size: 4;
+    overflow: auto;
+    resize: none;
+    white-space: pre;
+  }
+  textarea:focus { outline: 2px solid var(--acento); outline-offset: -2px; }
+  pre.saida .linha { display: block; min-height: 1.5em; }
+  pre.saida .naoconv { background: var(--erro-fundo); color: var(--erro); }
+  pre.saida .mov { color: var(--acento); font-weight: 600; }
+  pre.saida .vazio { color: var(--suave); font-style: italic; }
+  #avisos {
+    margin: 8px 28px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .aviso {
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    border-left: 4px solid;
+  }
+  .aviso.tipo-erro { background: var(--erro-fundo); border-color: var(--erro); }
+  .aviso.tipo-aviso { background: var(--aviso-fundo); border-color: var(--aviso); }
+  .aviso.tipo-info { background: var(--info-fundo); border-color: var(--info); }
+  .aviso b { margin-right: 4px; }
+  details {
+    margin: 14px 28px 28px;
+    background: var(--painel);
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  summary { cursor: pointer; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+  th { color: var(--suave); font-weight: 600; }
+  td code, p code { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+  .copiado { color: var(--acento); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Conversor <span>Open Roberta → EVA</span></h1>
+  <p>Cole o código Python que o Open Roberta Lab gera (Spike / Pybricks) e receba o mesmo programa usando a <code>eva_lib</code>. Funciona sem internet.</p>
+</header>
+
+<main>
+  <section class="painel">
+    <div class="barra">
+      <h2>Código do Open Roberta</h2>
+      <button id="exemplo" type="button">Exemplo</button>
+      <button id="limpar" type="button">Limpar</button>
+      <button id="converter" class="principal" type="button">Converter</button>
+    </div>
+    <textarea id="entrada" spellcheck="false" aria-label="Código do Open Roberta"
+      placeholder="Cole aqui o código do Open Roberta (aba &quot;Código&quot; / &lt;&gt;)..."></textarea>
+  </section>
+
+  <section class="painel">
+    <div class="barra">
+      <h2>Código para a EVA</h2>
+      <span id="copiado" class="copiado" aria-live="polite"></span>
+      <button id="copiar" type="button">Copiar</button>
+      <input id="nome" class="nome-arquivo" value="programa.py" aria-label="Nome do arquivo">
+      <button id="baixar" type="button">Baixar</button>
+    </div>
+    <pre id="saida" class="saida" aria-label="Código convertido"><span class="linha vazio">O código convertido aparece aqui.</span></pre>
+  </section>
+</main>
+
+<div id="avisos" aria-live="polite"></div>
+
+<details>
+  <summary>O que vira o quê</summary>
+  <table>
+    <thead><tr><th>Bloco / comando no Open Roberta</th><th>Na eva_lib</th></tr></thead>
+    <tbody>
+      <tr><td>andar X cm com velocidade V% (<code>drive_straight(V, X)</code>)</td><td><code>andar(X, velocidade=V)</code> + <code>aguardar_parada()</code></td></tr>
+      <tr><td>velocidade negativa ou distância negativa</td><td><code>sentido="tras"</code>. Se o valor for uma conta que pode dar negativo (ex.: PID), o sentido é decidido na hora.</td></tr>
+      <tr><td>girar X graus (<code>turn_for(V, X, direção)</code> ou <code>drive_base.turn</code>)</td><td><code>girar(X, sentido="direita"/"esquerda")</code> + <code>aguardar_parada()</code></td></tr>
+      <tr><td>andar sem distância (<code>drive_base.drive</code>)</td><td>dentro de um laço: <code>andar(1, velocidade=V)</code> + <code>aguardar_parada()</code> (anda de 1 em 1 cm conferindo os sensores); fora de laço: <code>andar_continuo(velocidade=V)</code></td></tr>
+      <tr><td>parar (<code>drive_base.stop</code>)</td><td><code>parar()</code></td></tr>
+      <tr><td>esperar X ms (<code>wait(X)</code>)</td><td><code>time.sleep_ms(X)</code></td></tr>
+      <tr><td>mostrar texto / número (<code>display_text(...)</code>, <code>hub.display.text</code>)</td><td><code>mostrar_mensagem(texto)</code> / <code>mostrar_numero(n)</code></td></tr>
+      <tr><td>distância do ultrassom em cm (<code>get_dist(sensor)</code>)</td><td><code>ler_distancia_cm()</code></td></tr>
+      <tr><td>distância do ultrassom em mm (<code>sensor.distance()</code>)</td><td><code>ler_distancia_mm()</code></td></tr>
+      <tr><td>cor comparada com preto ou branco (<code>Color.BLACK</code>, <code>Color.WHITE</code>)</td><td><code>ler_cor()["centro"]</code> (sensor IR de linha) e <code>"preto"</code>, <code>"branco"</code></td></tr>
+      <tr><td>cor comparada com as outras cores (<code>Color.RED</code>, <code>Color.GREEN</code>, <code>Color.BLUE</code>)</td><td><code>coloracao()["cor"]</code> (média dos 2 sensores de cor) e <code>"vermelho"</code>, <code>"verde"</code>, <code>"azul"</code></td></tr>
+      <tr><td>luz refletida (<code>reflection()</code>)</td><td><code>ler_percentual("centro")</code> (sensor IR do meio)</td></tr>
+      <tr><td>botão do hub / sensor de toque</td><td><code>botao_apertado()</code></td></tr>
+      <tr><td>variáveis <code>___nome</code></td><td><code>nome</code>. A declaração do início (<code>___x = 0</code>) sai quando o programa já dá valor à variável antes de usá-la; variáveis nunca usadas também saem.</td></tr>
+      <tr><td>repetir N vezes (<code>range(int(0), int(N), int(1))</code>)</td><td><code>range(N)</code></td></tr>
+      <tr><td>cores calibradas (<code>Color.RED = Color(h, s, v)</code>, <code>detectable_colors</code>)</td><td>removidas: na EVA os limiares ficam no <code>eva_lib/cor.py</code></td></tr>
+      <tr><td>luz ambiente (<code>ambient()</code>)</td><td><code>luminosidade()</code> (em lux, não em %)</td></tr>
+      <tr><td>som, luzes do hub, ícones, motor sozinho (<code>run_angle</code>...)</td><td>sem equivalente: a linha fica marcada com <code># NAO CONVERTIDO</code></td></tr>
+    </tbody>
+  </table>
+  <p>Os movimentos do Open Roberta só continuam quando terminam. Na eva_lib eles não esperam, por isso o conversor coloca <code>aguardar_parada()</code> depois de cada um.</p>
+</details>
+
+<script>
+// Conversor: Python/Pybricks gerado pelo Open Roberta -> eva_lib (robo EVA)
+// Funciona no navegador (window.converterOpenRoberta) e no Node (module.exports).
+(function (raiz) {
+  "use strict";
+
+  
+  // Nomes que nao podem ser usados como variavel do aluno
+
+  var RESERVADOS = new Set((
+    "andar motor1 motor2 habilitar desabilitar andar_continuo parar girar virar " +
+    "esta_movendo aguardar_parada mostrar_mensagem mostrar_numero limpar_tela " +
+    "ler_distancia_mm ler_distancia_cm ler_rgb_left ler_rgb_right ler_luz_left " +
+    "ler_luz_right ler_cor_left ler_cor_right coloracao luminosidade ligar_leds " +
+    "desligar_leds ler_bruto ler_cor ler_sensor_individual ler_percentual " +
+    "botao_apertado botao_foi_apertado esperar_botao " +
+    "False None True and as assert break class continue def del elif else except " +
+    "finally for from global if import in is lambda nonlocal not or pass raise " +
+    "return try while with yield print range len str int float abs min max round " +
+    "list dict set tuple bool time math random sum"
+  ).split(/\s+/));
+
+  var CORES = {
+    RED: "vermelho", GREEN: "verde", BLUE: "azul", WHITE: "branco",
+    BLACK: "preto", NONE: "indefinida"
+  };
+  var CORES_SEM_SUPORTE = {
+    YELLOW: "amarelo", ORANGE: "laranja", MAGENTA: "magenta", VIOLET: "violeta",
+    CYAN: "ciano", BROWN: "marrom", GRAY: "cinza"
+  };
+
+  // Funcoes internas do Open Roberta que somem na conversao
+  var INTERNAS = new Set(["circle_circumference", "get_deg_sec_from_percent",
+    "deg_sec_to_mm_sec", "main"]);
+
+  // Construtores do Pybricks (linhas de configuracao)
+  var CONSTRUTORES = /^(\w+)\s*=\s*(PrimeHub|InventorHub|TechnicHub|CityHub|EssentialHub|MoveHub|Motor|DCMotor|DriveBase|GyroDriveBase|UltrasonicSensor|ColorSensor|ForceSensor|ColorDistanceSensor|InfraredSensor|TiltSensor|Light|StopWatch)\s*\(/;
+
+  // Utilidades de texto
+
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function indentDe(l) { return l.match(/^ */)[0]; }
+  function ehNumero(s) { return /^[-+]?\d+(\.\d+)?$/.test(String(s).trim()); }
+  function num(s) { return parseFloat(String(s).trim()); }
+  function fmt(n) {
+    var r = Math.round(n * 1000) / 1000;
+    return String(r);
+  }
+  function semComentario(l) {
+    // remove comentario fora de string
+    var dentro = null;
+    for (var i = 0; i < l.length; i++) {
+      var c = l[i];
+      if (dentro) { if (c === "\\") { i++; continue; } if (c === dentro) dentro = null; }
+      else if (c === "'" || c === '"') dentro = c;
+      else if (c === "#") return l.slice(0, i).replace(/\s+$/, "");
+    }
+    return l.replace(/\s+$/, "");
+  }
+
+  // Divide "a, f(b, c), 'x,y'" em ["a", "f(b, c)", "'x,y'"]
+  function dividirArgs(s) {
+    var out = [], prof = 0, atual = "", dentro = null;
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (dentro) {
+        atual += c;
+        if (c === "\\") { atual += s[++i] || ""; continue; }
+        if (c === dentro) dentro = null;
+        continue;
+      }
+      if (c === "'" || c === '"') { dentro = c; atual += c; continue; }
+      if ("([{".indexOf(c) >= 0) prof++;
+      if (")]}".indexOf(c) >= 0) prof--;
+      if (c === "," && prof === 0) { out.push(atual.trim()); atual = ""; continue; }
+      atual += c;
+    }
+    if (atual.trim() !== "") out.push(atual.trim());
+    return out;
+  }
+
+  // Se a linha inteira for "nome(args)", devolve {indent, args}; senao null
+  function chamadaInteira(linha, nome) {
+    var m = linha.match(new RegExp("^(\\s*)" + esc(nome) + "\\s*\\((.*)\\)\\s*$"));
+    if (!m) return null;
+    // confere se os parenteses fecham so no final
+    var prof = 0, dentro = null, corpo = m[2];
+    for (var i = 0; i < corpo.length; i++) {
+      var c = corpo[i];
+      if (dentro) { if (c === "\\") { i++; continue; } if (c === dentro) dentro = null; continue; }
+      if (c === "'" || c === '"') { dentro = c; continue; }
+      if (c === "(") prof++;
+      if (c === ")") { prof--; if (prof < 0) return null; }
+    }
+    if (prof !== 0) return null;
+    return { indent: m[1], args: dividirArgs(corpo) };
+  }
+
+  // Junta linhas fisicas que continuam (parenteses abertos)
+  function linhasLogicas(texto) {
+    var fis = texto.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n");
+    var out = [], buf = null, prof = 0;
+    fis.forEach(function (l) {
+      var sem = semComentario(l);
+      var d = 0, dentro = null;
+      for (var i = 0; i < sem.length; i++) {
+        var c = sem[i];
+        if (dentro) { if (c === "\\") { i++; continue; } if (c === dentro) dentro = null; continue; }
+        if (c === "'" || c === '"') { dentro = c; continue; }
+        if ("([{".indexOf(c) >= 0) d++;
+        if (")]}".indexOf(c) >= 0) d--;
+      }
+      if (buf === null) { buf = l.replace(/\s+$/, ""); prof = d; }
+      else { buf += " " + l.trim(); prof += d; }
+      if (prof <= 0) { out.push(buf); buf = null; prof = 0; }
+    });
+    if (buf !== null) out.push(buf);
+    return out;
+  }
+
+  // Separa o arquivo em blocos de nivel 0 (def + corpo, ou instrucao solta)
+  function blocosTopo(linhas) {
+    var blocos = [], atual = null;
+    linhas.forEach(function (l) {
+      var vazio = l.trim() === "";
+      if (!vazio && indentDe(l).length === 0) {
+        atual = { cabeca: l, corpo: [] };
+        blocos.push(atual);
+      } else if (atual) {
+        atual.corpo.push(l);
+      }
+    });
+    return blocos;
+  }
+
+  
+  // Conversor principal
+ 
+  function converter(fonte) {
+    var avisos = [];          // {tipo: "erro"|"aviso"|"info", texto}
+    var naoConvertidos = [];  // linhas originais nao convertidas
+    function aviso(tipo, texto) {
+      for (var i = 0; i < avisos.length; i++) if (avisos[i].texto === texto) return;
+      avisos.push({ tipo: tipo, texto: texto });
+    }
+
+    var blocos = blocosTopo(linhasLogicas(fonte || ""));
+    if (!blocos.length) return { codigo: "", avisos: [], naoConvertidos: [] };
+
+    // ---- 1) configuracao: quem e quem ----
+    var cfg = {
+      base: "drive_base", hub: "hub", objetos: new Set(),
+      ultrassom: [], cor: [], forca: [], roda: null, bitola: null
+    };
+    blocos.forEach(function (b) {
+      var m = b.cabeca.match(CONSTRUTORES);
+      if (m) {
+        cfg.objetos.add(m[1]);
+        if (/DriveBase/.test(m[2])) cfg.base = m[1];
+        if (/Hub$/.test(m[2])) cfg.hub = m[1];
+        if (/UltrasonicSensor|InfraredSensor/.test(m[2])) cfg.ultrassom.push(m[1]);
+        if (/ColorSensor|ColorDistanceSensor/.test(m[2])) cfg.cor.push(m[1]);
+        if (/ForceSensor/.test(m[2])) cfg.forca.push(m[1]);
+      }
+      var r = b.cabeca.match(/^WHEEL_DIAMETER\s*=\s*([\d.]+)/);
+      if (r) cfg.roda = num(r[1]);
+      var t = b.cabeca.match(/^TRACKWIDTH\s*=\s*([\d.]+)(?:\s*\*\s*10)?/);
+      if (t) cfg.bitola = num(t[1]);
+    });
+    cfg.objetos.add(cfg.base);
+    cfg.objetos.add(cfg.hub);
+
+    // ---- 2) funcoes definidas no arquivo ----
+    var auxiliares = {};   // nome -> {tipo, params, vel, qtd, sinalVel, fator}
+    var funcoesAluno = []; // blocos def que sao do aluno
+    var corpoRun = null;
+    var globais = [];      // instrucoes soltas que ficam (variaveis)
+
+    function analisarAuxiliar(nome, params, corpoTxt) {
+      var b = esc(cfg.base);
+      // funcao que devolve a distancia de um sensor (ex.: get_dist(sensor))
+      var pSensor = params.filter(function (p) {
+        return new RegExp("\\b" + esc(p) + "\\.distance\\s*\\(").test(corpoTxt);
+      })[0];
+      if (pSensor && /\breturn\b/.test(corpoTxt)) {
+        return { tipo: /\/\s*10\b/.test(corpoTxt) ? "dist_cm" : "dist_mm", params: params };
+      }
+      // funcao que devolve a cor de um sensor (ex.: get_color(color_sensor))
+      var pCor = params.filter(function (p) {
+        return new RegExp("\\b" + esc(p) + "\\.(color|hsv)\\s*\\(").test(corpoTxt);
+      })[0];
+      if (pCor && /\breturn\b/.test(corpoTxt)) return { tipo: "cor", params: params };
+      // funcao que mostra texto/numero no display do hub (ex.: display_text(text))
+      var h = esc(cfg.hub);
+      if (params.length && new RegExp("\\b" + h + "\\.display\\.text\\s*\\(").test(corpoTxt)) {
+        return { tipo: "texto", params: params };
+      }
+      if (params.length && new RegExp("\\b" + h + "\\.display\\.number\\s*\\(").test(corpoTxt)) {
+        return { tipo: "numero", params: params };
+      }
+      var tipo = null, argExpr = "";
+      var ordem = [["straight", "reto"], ["turn", "giro"], ["curve", "curva"],
+                   ["drive", "continuo"]];
+      for (var i = 0; i < ordem.length; i++) {
+        var m = corpoTxt.match(new RegExp("\\b" + b + "\\." + ordem[i][0] + "\\s*\\(([^\\n]*)\\)"));
+        if (m) { tipo = ordem[i][1]; argExpr = m[1]; break; }
+      }
+      if (!tipo && new RegExp("\\b" + b + "\\.(stop|brake)\\s*\\(").test(corpoTxt)) tipo = "parar";
+      if (!tipo) return null;
+      var vel = null;
+      params.forEach(function (p) {
+        if (!vel && new RegExp("get_deg_sec_from_percent\\(\\s*" + esc(p) + "\\s*\\)").test(corpoTxt)) vel = p;
+      });
+      if (!vel) params.forEach(function (p) { if (!vel && /speed|vel|power|percent/i.test(p)) vel = p; });
+      var qtd = null;
+      params.forEach(function (p) {
+        if (!qtd && p !== vel && new RegExp("\\b" + esc(p) + "\\b").test(argExpr)) qtd = p;
+      });
+      // o sinal da velocidade entra no movimento direto (abs(speed)/speed)
+      // ou por uma variavel local (sign = abs(power)/power)
+      var sinalVel = !!(vel && new RegExp("\\b" + esc(vel) + "\\b").test(argExpr));
+      if (vel && !sinalVel) {
+        corpoTxt.split("\n").forEach(function (l) {
+          var m = l.match(/^\s*(\w+)\s*=\s*(.*)$/);
+          if (m && params.indexOf(m[1]) < 0 && new RegExp("\\b" + esc(vel) + "\\b").test(m[2]) &&
+              new RegExp("\\b" + esc(m[1]) + "\\b").test(argExpr)) sinalVel = true;
+        });
+      }
+      // outros parametros que multiplicam o movimento (ex.: direction = 1 / -1)
+      var sinais = params.filter(function (p) {
+        return p !== vel && p !== qtd && new RegExp("\\b" + esc(p) + "\\b").test(argExpr);
+      });
+      var fator = 1;
+      if (tipo === "reto") fator = /\*\s*10\b/.test(argExpr) ? 1 : 0.1;   // resultado em cm
+      return { tipo: tipo, params: params, vel: vel, qtd: qtd, sinalVel: sinalVel,
+               sinais: sinais, fator: fator };
+    }
+
+    // O Open Roberta escreve as funcoes internas ANTES da configuracao dos
+    // motores; as funcoes do aluno vem depois (junto com run()).
+    var posConfig = -1;
+    blocos.forEach(function (b, i) {
+      if (posConfig < 0 && CONSTRUTORES.test(semComentario(b.cabeca))) posConfig = i;
+    });
+
+    blocos.forEach(function (b, idx) {
+      var cab = semComentario(b.cabeca);
+      var d = cab.match(/^def\s+(\w+)\s*\(([^)]*)\)\s*:/);
+      if (d) {
+        var nome = d[1];
+        var params = dividirArgs(d[2]).map(function (p) { return p.split("=")[0].trim(); })
+          .filter(function (p) { return p; });
+        var corpoTxt = b.corpo.join("\n");
+        if (INTERNAS.has(nome)) return;
+        if (nome === "run") { corpoRun = b.corpo; return; }
+        var ehInterna = posConfig >= 0 ? idx < posConfig : nome.indexOf("___") !== 0;
+        if (ehInterna && nome.indexOf("___") !== 0) {
+          var aux = analisarAuxiliar(nome, params, corpoTxt);
+          if (aux) { auxiliares[nome] = aux; return; }
+          var usaPybricks = new RegExp("\\b(" + Array.from(cfg.objetos).map(esc).join("|") +
+            ")\\.|get_deg_sec_from_percent|deg_sec_to_mm_sec").test(corpoTxt);
+          if (usaPybricks || posConfig >= 0) {
+            // outra funcao interna do Open Roberta que ainda nao conheco
+            auxiliares[nome] = { tipo: "desconhecida", params: params };
+            return;
+          }
+        }
+        funcoesAluno.push(b);
+        return;
+      }
+      if (/^(import|from)\s/.test(cab)) return;
+      if (CONSTRUTORES.test(cab)) return;
+      if (/^(WHEEL_DIAMETER|TRACKWIDTH)\s*=/.test(cab)) return;
+      if (/^(main|run)\s*\(\s*\)\s*$/.test(cab)) return;
+      if (/^if\s+__name__/.test(cab)) return;
+      if (new RegExp("^(" + Array.from(cfg.objetos).map(esc).join("|") + ")\\.").test(cab)) return;
+      if (/^#/.test(cab)) return;   // comentarios do gerador
+      // calibracao das cores do sensor LEGO: Color.RED = Color(350,35,35)
+      if (/^Color\.\w+\s*=\s*Color\s*\(/.test(cab)) {
+        aviso("info", "As cores calibradas do sensor de cor da LEGO (Color.X = Color(h, s, v)) foram " +
+          "ignoradas. Na EVA, os limiares de cor ficam no eva_lib/cor.py.");
+        return;
+      }
+      globais.push(b);
+    });
+
+    if (cfg.roda || cfg.bitola) {
+      aviso("info", "No Open Roberta o robo tinha roda de " + (cfg.roda ? fmt(cfg.roda / 10) + " cm" : "?") +
+        " e " + (cfg.bitola ? fmt(cfg.bitola) + " cm" : "?") +
+        " entre as rodas. A EVA usa os valores do eva_lib/config.py.");
+    }
+
+    // ---- 3) traducao linha a linha ----
+    var precisa = { time: false };
+    var objetosRegex = new RegExp("\\b(" + Array.from(cfg.objetos).map(esc).join("|") +
+      "|Port|Direction|Matrix|Icon|Stop|StopWatch|Side|Button|Color|Motor|DriveBase|" +
+      "get_deg_sec_from_percent|deg_sec_to_mm_sec)\\b");
+
+    function sentidoExpr(exprs, positivo, negativo) {
+      
+        //Numeros entram com o proprio sinal. Se sobrar alguma variavel e
+      // pelo menos um numero, a variavel e tratada como positiva (no
+      // Open Roberta distancia e angulo quase sempre sao positivos e o
+      // sentido vem da velocidade) - assim o codigo fica legivel.
+      // Contas com + ou - (ex.: forca - correcao num PID) podem dar negativo:
+      // nesse caso o sentido e decidido na hora, como no Open Roberta.
+      var nums = exprs.filter(ehNumero), vars = exprs.filter(function (e) { return !ehNumero(e); });
+      var p = nums.reduce(function (a, e) { return a * (num(e) < 0 ? -1 : 1); }, 1);
+      var contas = vars.filter(function (e) { return /[+\-]/.test(e.trim().replace(/^[-+]/, "")); });
+      if (!vars.length || (nums.length && !contas.length)) {
+        if (vars.length) {
+          aviso("info", "Considerei positivos os valores que vem de variaveis (" +
+            vars.join(", ") + "). O sentido do movimento veio dos numeros fixos do bloco.");
+        }
+        return { literal: true, valor: p >= 0 ? positivo : negativo };
+      }
+      var pos = p >= 0 ? positivo : negativo, neg = p >= 0 ? negativo : positivo;
+      var prod = vars.map(function (e) { return "(" + e + ")"; }).join(" * ");
+      return { literal: false, valor: '"' + pos + '" if ' + prod + ' >= 0 else "' + neg + '"' };
+    }
+    function absExpr(e, fator) {
+      fator = fator || 1;
+      if (ehNumero(e)) return fmt(Math.abs(num(e)) * fator);
+      return fator === 1 ? "abs(" + e + ")" : "abs(" + e + ") * " + fmt(fator);
+    }
+    // Quantidade (distancia/angulo): numero vira valor absoluto; variavel
+    // considerada positiva fica como esta; se o sentido depende dela, abs().
+    function qtdExpr(e, fator, sentidoLiteral) {
+      if (ehNumero(e) || !sentidoLiteral) return absExpr(e, fator);
+      return fator === 1 ? e : "(" + e + ") * " + fmt(fator);
+    }
+    function movimento(ind, chamada) { return [ind + chamada, ind + "aguardar_parada()"]; }
+
+    // Bloco "andar sem parar" (drive_base.drive). Dentro de um laco vira
+    // andar(1) + aguardar_parada(): o robo anda de 1 em 1 cm e o laco
+    // continua conferindo os sensores. Fora de laco vira andar_continuo().
+    function andarSemParar(ind, V, dentroDeLaco) {
+      var s = sentidoExpr([V], "frente", "tras");
+      var sent = s.literal ? (s.valor === "tras" ? ', sentido="tras"' : "") : ", sentido=" + s.valor;
+      var velTxt = "velocidade=" + absExpr(V);
+      if (dentroDeLaco) {
+        aviso("info", "O bloco \"andar\" sem distancia (drive_base.drive) virou andar(1) + aguardar_parada(): " +
+          "o robo anda de 1 em 1 cm e, entre um passo e outro, o laco confere os sensores.");
+        return [ind + "andar(1, " + velTxt + sent + ")  # andar sem parar: de 1 em 1 cm",
+                ind + "aguardar_parada()"];
+      }
+      aviso("aviso", "andar_continuo(): o robo so para com parar(). Enquanto o EN do motor 1 nao " +
+        "estiver ligado na placa (rede \"ENBALE\"), o parar() so desliga o motor 2.");
+      return [ind + "andar_continuo(" + velTxt + sent + ")"];
+    }
+
+    // Pega o que esta dentro de nome(...) numa expressao (com parenteses aninhados)
+    function argumentoDe(expr, nome) {
+      var i = expr.search(new RegExp("\\b" + esc(nome) + "\\s*\\("));
+      if (i < 0) return null;
+      i = expr.indexOf("(", i) + 1;
+      var prof = 1, ini = i;
+      for (; i < expr.length; i++) {
+        if (expr[i] === "(") prof++;
+        if (expr[i] === ")") { prof--; if (prof === 0) return expr.slice(ini, i).trim(); }
+      }
+      return null;
+    }
+
+    function traduzirAuxiliar(ind, nome, args, dentroDeLaco) {
+      var a = auxiliares[nome];
+      var val = {};
+      a.params.forEach(function (p, i) { val[p] = args[i]; });
+      var S = a.vel ? val[a.vel] : null;
+      var Q = a.qtd ? val[a.qtd] : null;
+      var extras = (a.sinais || []).map(function (p) { return val[p]; })
+        .filter(function (v) { return v !== undefined; });
+      var velTxt = S ? ", velocidade=" + absExpr(S) : "";
+      if (a.tipo === "parar") return [ind + "parar()"];
+      if (a.tipo === "texto" && args.length) {
+        var T = args[0];
+        return [ind + "mostrar_mensagem(" + (/^["']|^str\s*\(/.test(T) ? T : "str(" + T + ")") + ")"];
+      }
+      if (a.tipo === "numero" && args.length) return [ind + "mostrar_numero(" + args[0] + ")"];
+      if (a.tipo === "reto" && Q !== undefined && Q !== null) {
+        var sinais = (a.sinalVel && S ? [S, Q] : [Q]).concat(extras);
+        var s = sentidoExpr(sinais, "frente", "tras");
+        var sent = s.literal ? (s.valor === "tras" ? ', sentido="tras"' : "") : ", sentido=" + s.valor;
+        return movimento(ind, "andar(" + qtdExpr(Q, a.fator, s.literal) + velTxt + sent + ")");
+      }
+      if (a.tipo === "giro" && Q !== undefined && Q !== null) {
+        var sinais2 = (a.sinalVel && S ? [S, Q] : [Q]).concat(extras);
+        var s2 = sentidoExpr(sinais2, "direita", "esquerda");
+        if (extras.length) {
+          aviso("info", nome + "(): o ultimo numero e a direcao do giro. Usei 1 = direita e -1 = esquerda, " +
+            "como no Pybricks. Confira no robo se o lado bate com o bloco.");
+        }
+        return movimento(ind, "girar(" + qtdExpr(Q, 1, s2.literal) + velTxt + ", sentido=" +
+          (s2.literal ? '"' + s2.valor + '"' : s2.valor) + ")");
+      }
+      if (a.tipo === "continuo" && S) {
+        return andarSemParar(ind, S, dentroDeLaco);
+      }
+      if (a.tipo === "curva") {
+        aviso("aviso", "Curva com raio (" + nome + ") nao tem equivalente na eva_lib. Use girar() ou virar().");
+      }
+      return null;
+    }
+
+    function traduzirDireto(l, dentroDeLaco) {
+      var ind = indentDe(l), t = l.trim(), m, b = esc(cfg.base), h = esc(cfg.hub);
+      // drive_base.drive(velocidade, giro) = bloco "andar" sem distancia
+      if ((m = t.match(new RegExp("^" + b + "\\.drive\\s*\\((.*)\\)$")))) {
+        var ar = dividirArgs(m[1]);
+        var giro = ar.length > 1 ? ar[1] : "0";
+        if (!(ehNumero(giro) && num(giro) === 0)) {
+          aviso("aviso", "Andar fazendo curva (drive com giro diferente de 0) nao tem equivalente na eva_lib.");
+          return null;
+        }
+        var V = argumentoDe(ar[0], "get_deg_sec_from_percent");
+        if (V === null) {
+          aviso("aviso", "Nao achei a velocidade em % de um bloco andar; usei velocidade 50.");
+          V = "50";
+        }
+        return andarSemParar(ind, V, dentroDeLaco);
+      }
+      // drive_base.straight(mm)
+      if ((m = t.match(new RegExp("^" + b + "\\.straight\\s*\\((.*)\\)$")))) {
+        var D = dividirArgs(m[1])[0];
+        var s = sentidoExpr([D], "frente", "tras");
+        return movimento(ind, "andar(" + absExpr(D, 0.1) +
+          (s.literal ? (s.valor === "tras" ? ', sentido="tras"' : "") : ", sentido=" + s.valor) + ")");
+      }
+      if ((m = t.match(new RegExp("^" + b + "\\.turn\\s*\\((.*)\\)$")))) {
+        var A = dividirArgs(m[1])[0];
+        var s2 = sentidoExpr([A], "direita", "esquerda");
+        return movimento(ind, "girar(" + absExpr(A) + ", sentido=" +
+          (s2.literal ? '"' + s2.valor + '"' : s2.valor) + ")");
+      }
+      if (new RegExp("^" + b + "\\.(stop|brake)\\s*\\(\\s*\\)$").test(t)) return [ind + "parar()"];
+      if (new RegExp("^" + b + "\\.(settings|use_gyro|reset)\\s*\\(").test(t)) return [];
+      if ((m = t.match(/^wait\s*\((.*)\)$/))) {
+        precisa.time = true;
+        var ms = dividirArgs(m[1])[0];
+        return [ind + "time.sleep_ms(" + (/^\d+$/.test(ms) ? ms : "int(" + ms + ")") + ")"];
+      }
+      if ((m = t.match(new RegExp("^" + h + "\\.display\\.(text|number)\\s*\\((.*)\\)$")))) {
+        var X = dividirArgs(m[2])[0];
+        if (m[1] === "number") return [ind + "mostrar_numero(" + X + ")"];
+        return [ind + "mostrar_mensagem(" + (/^["']|^str\s*\(/.test(X) ? X : "str(" + X + ")") + ")"];
+      }
+      if (new RegExp("^" + h + "\\.display\\.(off|clear)\\s*\\(\\s*\\)$").test(t)) return [ind + "limpar_tela()"];
+      return null;
+    }
+
+    // Limitacao do eva_lib.. nao sao todas as cores que a biblioteca identifica. O padrão foi 
+    // leitura de cor: preto/branco -> sensor IR de linha; outras cores -> sensores RGB 
+    // Cada leitura de cor vira primeiro uma marca \u0001COR:<sensor>\u0001 e aqui
+    // e decidida olhando com que cor ela e comparada.
+    var PRETO_BRANCO = { BLACK: true, WHITE: true };
+
+    function ladoIR(sensor) {
+      if (cfg.cor.length <= 1) return "centro";
+      if (/left|esquerd|(^|_)l$/i.test(sensor)) return "esquerda";
+      if (/right|direit|(^|_)r$/i.test(sensor)) return "direita";
+      var i = cfg.cor.indexOf(sensor);
+      aviso("aviso", "O programa tem " + cfg.cor.length + " sensores de cor. No sensor IR usei o primeiro " +
+        "como o da esquerda e o segundo como o da direita. Confira se bate com o robo.");
+      return i === 0 ? "esquerda" : (i === 1 ? "direita" : "centro");
+    }
+
+    // cores com que uma variavel e comparada no programa todo (ex.: ___cor == Color.BLACK)
+    function coresComparadas(nome) {
+      var cores = [], m;
+      var re1 = new RegExp("\\b" + esc(nome) + "\\s*[!=]=\\s*Color\\.(\\w+)", "g");
+      var re2 = new RegExp("Color\\.(\\w+)\\s*[!=]=\\s*" + esc(nome) + "\\b", "g");
+      while ((m = re1.exec(fonte))) cores.push(m[1]);
+      while ((m = re2.exec(fonte))) cores.push(m[1]);
+      return cores;
+    }
+
+    function resolverLeiturasDeCor(r) {
+      return r.replace(/\u0001COR:([\w.]*)\u0001/g, function (x, sensor, pos, tudo) {
+        var antes = tudo.slice(0, pos), depois = tudo.slice(pos + x.length);
+        var cores = [];
+        var mDep = depois.match(/^\s*[!=]=\s*Color\.(\w+)/);
+        var mAnt = antes.match(/Color\.(\w+)\s*[!=]=\s*$/);
+        if (mDep) cores.push(mDep[1]);
+        if (mAnt) cores.push(mAnt[1]);
+        if (!cores.length) {
+          // cor guardada numa variavel: olha com que cores a variavel e comparada
+          var mVar = antes.match(/^\s*(\w+)\s*=\s*$/);
+          if (mVar && /^\s*(#.*)?$/.test(depois)) cores = coresComparadas(mVar[1]);
+        }
+        var soPB = cores.length > 0 && cores.every(function (c) { return PRETO_BRANCO[c]; });
+        if (soPB) {
+          aviso("info", 'Quando o programa compara a cor com preto ou branco, usei o sensor IR de linha: ' +
+            'ler_cor()["' + ladoIR(sensor) + '"] (ele so ve "preto" ou "branco").');
+          return 'ler_cor()["' + ladoIR(sensor) + '"]';
+        }
+        aviso("info", 'Para as outras cores usei os sensores de cor (RGB): coloracao()["cor"], a media dos 2 ' +
+          'sensores. Devolve "vermelho", "verde", "azul", "branco" ou "preto".');
+        if (!cores.length) {
+          aviso("aviso", 'Uma leitura de cor nao e comparada direto com uma cor, entao usei coloracao()["cor"]. ' +
+            'Se ela for so para preto ou branco, troque por ler_cor()["centro"] (sensor IR).');
+        }
+        return 'coloracao()["cor"]';
+      });
+    }
+
+    function trocarExpressoes(l) {
+      var r = l;
+      // funcoes do Open Roberta que devolvem a distancia (ex.: get_dist(sensor))
+      // e as que devolvem a cor (ex.: get_color(sensor)) -> coloracao()["cor"]
+      Object.keys(auxiliares).forEach(function (n) {
+        var t = auxiliares[n].tipo;
+        var chamada = new RegExp("\\b" + esc(n) + "\\s*\\(\\s*[\\w.]*\\s*\\)", "g");
+        if (t === "dist_cm" || t === "dist_mm") {
+          r = r.replace(chamada, t === "dist_cm" ? "ler_distancia_cm()" : "ler_distancia_mm()");
+        } else if (t === "cor") {
+          r = r.replace(new RegExp("\\b" + esc(n) + "\\s*\\(\\s*([\\w.]*)\\s*\\)", "g"),
+            function (x, sensor) { return "\u0001COR:" + sensor + "\u0001"; });
+        }
+      });
+      cfg.ultrassom.forEach(function (u) {
+        r = r.replace(new RegExp("\\b" + esc(u) + "\\.distance\\s*\\(\\s*\\)", "g"), "ler_distancia_mm()");
+      });
+      cfg.cor.forEach(function (c) {
+        r = r.replace(new RegExp("\\b" + esc(c) + "\\.color\\s*\\(\\s*\\)", "g"), "\u0001COR:" + c + "\u0001");
+        if (new RegExp("\\b" + esc(c) + "\\.reflection\\s*\\(").test(r)) {
+          aviso("aviso", "reflection() do sensor de cor virou ler_percentual(\"centro\") (sensor IR do meio). " +
+            "Confira se o limiar continua certo.");
+          r = r.replace(new RegExp("\\b" + esc(c) + "\\.reflection\\s*\\(\\s*\\)", "g"), 'ler_percentual("centro")');
+        }
+        if (new RegExp("\\b" + esc(c) + "\\.ambient\\s*\\(").test(r)) {
+          aviso("aviso", "ambient() virou luminosidade(), que devolve lux e nao porcentagem.");
+          r = r.replace(new RegExp("\\b" + esc(c) + "\\.ambient\\s*\\(\\s*\\)", "g"), "luminosidade()");
+        }
+      });
+      cfg.forca.forEach(function (f) {
+        if (new RegExp("\\b" + esc(f) + "\\.(pressed|touched)\\s*\\(").test(r)) {
+          aviso("info", "O sensor de toque/forca virou o botao do robo (botao_apertado()).");
+          r = r.replace(new RegExp("\\b" + esc(f) + "\\.(pressed|touched)\\s*\\([^)]*\\)", "g"), "botao_apertado()");
+        }
+      });
+      r = r.replace(new RegExp("\\bButton\\.\\w+\\s+in\\s+" + esc(cfg.hub) + "\\.buttons\\.pressed\\s*\\(\\s*\\)", "g"), "botao_apertado()");
+      r = r.replace(new RegExp("\\b" + esc(cfg.hub) + "\\.buttons\\.pressed\\s*\\(\\s*\\)", "g"), "botao_apertado()");
+      r = resolverLeiturasDeCor(r);
+      var usaColoracao = r.indexOf('coloracao()["cor"]') >= 0;
+      r = r.replace(/\bColor\.(\w+)\b/g, function (x, nome) {
+        if (nome === "NONE" && usaColoracao) {
+          aviso("aviso", 'Color.NONE virou "indefinida", mas coloracao() nunca devolve "indefinida": ' +
+            "essa comparacao nunca da verdadeiro.");
+        }
+        if (CORES[nome]) return '"' + CORES[nome] + '"';
+        if (CORES_SEM_SUPORTE[nome]) {
+          aviso("aviso", "A cor " + CORES_SEM_SUPORTE[nome] + " nao e reconhecida pelo sensor de cor da eva_lib " +
+            "(so vermelho, verde, azul, branco, preto e indefinida).");
+          return '"' + CORES_SEM_SUPORTE[nome] + '"';
+        }
+        return x;
+      });
+      r = r.replace(/\bumath\./g, "math.").replace(/\burandom\./g, "random.");
+      // simplificacoes: int(4) -> 4, float(0.5) -> 0.5, range(0, 4, 1) -> range(4)
+      r = r.replace(/\bint\(\s*(-?\d+)\s*\)/g, "$1");
+      r = r.replace(/\bfloat\(\s*(-?\d+\.\d+)\s*\)/g, "$1");
+      r = r.replace(/\brange\(\s*0\s*,\s*([^,()]+?)\s*(?:,\s*1\s*)?\)/g, "range($1)");
+      return r;
+    }
+
+    function naoConverteu(l) {
+      var ind = indentDe(l), t = l.trim();
+      naoConvertidos.push(t);
+      var cab = semComentario(t);
+      var m = cab.match(/^(if|elif|while)\b.*:$/);
+      if (m) return [ind + m[1] + " False:  # NAO CONVERTIDO: " + t];
+      if (/:$/.test(cab)) return [ind + "if False:  # NAO CONVERTIDO: " + t];
+      return [ind + "pass  # NAO CONVERTIDO: " + t];
+    }
+
+    function traduzirLinhas(linhas, ehRun) {
+      var out = [];
+      var pilha = [];   // blocos abertos: {indent, laco}
+      linhas.forEach(function (l) {
+        if (l.trim() === "") { out.push(""); return; }
+        var t = semComentario(l).trim();
+        if (/^#/.test(l.trim())) { out.push(l); return; }
+        var n = indentDe(l).length;
+        while (pilha.length && pilha[pilha.length - 1].indent >= n) pilha.pop();
+        var dentroDeLaco = pilha.some(function (p) { return p.laco; });
+        if (/:$/.test(t)) pilha.push({ indent: n, laco: /^(while|for)\b/.test(t) });
+        if (ehRun && /^global\s/.test(t)) return;
+        // chamadas das funcoes auxiliares do Open Roberta
+        for (var nome in auxiliares) {
+          var tipoAux = auxiliares[nome].tipo;
+          if (tipoAux === "dist_cm" || tipoAux === "dist_mm" || tipoAux === "cor") continue;
+          var c = chamadaInteira(semComentario(l), nome);
+          if (c) {
+            var tr = tipoAux === "desconhecida" ? null :
+              traduzirAuxiliar(c.indent, nome, c.args, dentroDeLaco);
+            // converte tambem o que esta dentro dos argumentos (ex.: get_dist(...))
+            if (tr) { out.push.apply(out, tr.map(trocarExpressoes)); return; }
+            out.push.apply(out, naoConverteu(l));
+            return;
+          }
+        }
+        var d = traduzirDireto(semComentario(l), dentroDeLaco);
+        if (d) { out.push.apply(out, d.map(trocarExpressoes)); return; }
+        var r = trocarExpressoes(l);
+        if (/\btime\./.test(r)) precisa.time = true;
+        var ainda = objetosRegex.test(semComentario(r).replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""'));
+        var auxUsada = Object.keys(auxiliares).some(function (n) {
+          return new RegExp("\\b" + esc(n) + "\\s*\\(").test(semComentario(r));
+        });
+        if (ainda || auxUsada) { out.push.apply(out, naoConverteu(l)); return; }
+        out.push(r);
+      });
+      return out;
+    }
+
+    function tirarIndent(linhas) {
+      var menor = null;
+      linhas.forEach(function (l) {
+        if (l.trim() === "") return;
+        var n = indentDe(l).length;
+        if (menor === null || n < menor) menor = n;
+      });
+      return linhas.map(function (l) { return l.slice(menor || 0); });
+    }
+
+    //  4) montar o programa 
+    var partes = [];
+    funcoesAluno.forEach(function (b) {
+      partes.push(traduzirLinhas([b.cabeca].concat(b.corpo), false).join("\n").replace(/\s+$/, ""));
+    });
+    var globaisTxt = [];
+    globais.forEach(function (b) {
+      globaisTxt.push.apply(globaisTxt, traduzirLinhas([b.cabeca].concat(b.corpo), false));
+    });
+    var programa = corpoRun ? traduzirLinhas(tirarIndent(corpoRun), true) : [];
+    if (!/pybricks/.test(fonte) && !corpoRun) {
+      aviso("aviso", "Isto nao parece codigo do Open Roberta para Spike/Pybricks. Copie o codigo pela " +
+        "aba de codigo do Open Roberta, com o robo \"Spike Prime / Pybricks\" selecionado.");
+    }
+    if (!corpoRun && !globais.length && !funcoesAluno.length) {
+      aviso("erro", "Nao encontrei o programa (a funcao run() do Open Roberta). Confira se o codigo foi colado inteiro.");
+    }
+
+    //  5) Foi identificado que o Open Roberta cria cada variavel duas vezes 
+    // (declaracao "___x = 0" no inicio + o bloco "definir x" no programa).
+    // A declaracao sai quando o programa sempre da valor a variavel antes
+    // de usar; variaveis criadas e nunca usadas tambem saem.
+    var textoFuncoes = partes.join("\n");
+    var semUso = [], removidas = 0;
+    function blocosEmVolta(linhas, i) {
+      var cab = [], atual = indentDe(linhas[i]).length;
+      for (var j = i - 1; j >= 0 && atual > 0; j--) {
+        if (linhas[j].trim() === "" || /^\s*#/.test(linhas[j])) continue;
+        var n = indentDe(linhas[j]).length;
+        if (n < atual) { cab.push(linhas[j].trim()); atual = n; }
+      }
+      return cab;
+    }
+    globaisTxt = globaisTxt.filter(function (l) {
+      var m = l.match(/^(___\w+)\s*=\s*(.+)$/);
+      if (!m) return true;
+      var v = m[1], re = new RegExp("\\b" + esc(v) + "\\b");
+      if (re.test(textoFuncoes)) return true;
+      var i = -1;
+      for (var k = 0; k < programa.length; k++) {
+        if (programa[k].trim() === "" || /^\s*#/.test(programa[k])) continue;
+        if (re.test(semComentario(programa[k]))) { i = k; break; }
+      }
+      if (i < 0) { semUso.push(v); return false; }
+      var atrib = semComentario(programa[i]).match(new RegExp("^\\s*" + esc(v) + "\\s*=(?!=)\\s*(.+)$"));
+      if (!atrib || re.test(atrib[1])) return true;
+      var emVolta = blocosEmVolta(programa, i);
+      if (emVolta.every(function (c) { return /^while\s+True\s*:$/.test(semComentario(c)); })) {
+        removidas++;
+        return false;
+      }
+      return true;
+    });
+    if (removidas) {
+      aviso("info", removidas + " declaracao(oes) de variavel do inicio foram removidas: no Open Roberta toda " +
+        "variavel e criada no bloco de inicio e depois recebe valor no programa. Aqui ela ja nasce no " +
+        "\"definir\", entao a declaracao repetida nao e necessaria.");
+    }
+    if (semUso.length) {
+      aviso("info", "Variaveis criadas no Open Roberta mas nunca usadas foram removidas: " + semUso.join(", ") + ".");
+    }
+
+    var corpoFinal = [];
+    if (partes.length) corpoFinal.push(partes.join("\n\n\n"), "");
+    if (globaisTxt.join("").trim()) corpoFinal.push(globaisTxt.join("\n").replace(/\s+$/, ""), "");
+    if (programa.join("").trim()) corpoFinal.push(programa.join("\n").replace(/\s+$/, ""));
+    var corpo = corpoFinal.join("\n");
+
+    // variaveis ___nome -> nome
+    function tirarPrefixo(txt) {
+      return txt.replace(/\b___([A-Za-z_]\w*)\b/g, function (x, nome) {
+        return RESERVADOS.has(nome) ? nome + "_" : nome;
+      });
+    }
+    corpo = tirarPrefixo(corpo);
+    avisos.forEach(function (a) { a.texto = tirarPrefixo(a.texto); });
+    naoConvertidos = naoConvertidos.map(tirarPrefixo);
+
+    // garante que todo bloco ("if ...:") tenha corpo
+    var ls = corpo.split("\n"), fix = [];
+    for (var i = 0; i < ls.length; i++) {
+      fix.push(ls[i]);
+      var cab = semComentario(ls[i]);
+      if (/:$/.test(cab.trim()) && !/^\s*#/.test(ls[i])) {
+        var j = i + 1;
+        while (j < ls.length && ls[j].trim() === "") j++;
+        if (j >= ls.length || indentDe(ls[j]).length <= indentDe(ls[i]).length) {
+          fix.push(indentDe(ls[i]) + "    pass");
+        }
+      }
+    }
+    corpo = fix.join("\n");
+
+    var cabecalho = ["# Convertido do Open Roberta para a eva_lib", "from eva_lib import *"];
+    if (precisa.time || /\btime\./.test(corpo)) cabecalho.push("import time");
+    if (/\bmath\./.test(corpo)) cabecalho.push("import math");
+    if (/\brandom\./.test(corpo)) cabecalho.push("import random");
+
+    if (naoConvertidos.length) {
+      aviso("erro", naoConvertidos.length + " linha(s) sem equivalente na eva_lib ficaram marcadas com " +
+        "\"# NAO CONVERTIDO\". Elas nao fazem nada no robo.");
+    }
+
+    return {
+      codigo: cabecalho.join("\n") + "\n\n" + corpo.replace(/\n{3,}$/, "\n") + "\n",
+      avisos: avisos,
+      naoConvertidos: naoConvertidos
+    };
+  }
+
+  if (typeof module !== "undefined" && module.exports) module.exports = { converter: converter };
+  else raiz.converterOpenRoberta = converter;
+})(this);
+
+</script>
+<script>
+(function () {
+  "use strict";
+  var EXEMPLO = [
+    "from pybricks.hubs import PrimeHub",
+    "from pybricks.pupdevices import Motor",
+    "from pybricks.parameters import Port, Direction",
+    "from pybricks.tools import Matrix",
+    "import umath as math",
+    "import urandom as random",
+    "from pybricks.robotics import DriveBase",
+    "",
+    "def circle_circumference(diameter):",
+    "    return math.pi * (diameter)",
+    "",
+    "def get_deg_sec_from_percent(percent):",
+    "    if percent < -100 :",
+    "        percent = -100",
+    "    if percent > 100 :",
+    "        percent = 100",
+    "    return int(810.0 * (percent/100.0))",
+    "",
+    "def deg_sec_to_mm_sec(deg_sec):",
+    "    return (deg_sec/360) * circle_circumference(WHEEL_DIAMETER)",
+    "",
+    "def drive_straight(speed, dist):",
+    "    if abs(speed) < 1.5:",
+    "        speed = (abs(speed)/speed) * 1.5",
+    "    drive_base.settings(straight_speed = deg_sec_to_mm_sec(get_deg_sec_from_percent(speed)))",
+    "    drive_base.straight(abs(speed)/speed * dist * 10 )",
+    "",
+    "",
+    "left_motor = Motor(Port.A, Direction.COUNTERCLOCKWISE)",
+    "right_motor = Motor(Port.B)",
+    "TRACKWIDTH = 11.5 * 10",
+    "WHEEL_DIAMETER = 56",
+    "drive_base = DriveBase(left_motor, right_motor, wheel_diameter=WHEEL_DIAMETER, axle_track=TRACKWIDTH)",
+    "drive_base.settings(straight_acceleration=810*10, turn_acceleration=810*10)",
+    "",
+    "hub = PrimeHub()",
+    "",
+    "",
+    "def run():",
+    "    drive_straight(30,10)",
+    "",
+    "def main():",
+    "    try:",
+    "        run()",
+    "    except Exception as e:",
+    "        while True:",
+    "            hub.display.icon(Matrix([[0, 0, 0, 0, 0], [0, 100, 0, 100, 0], [0, 0, 0, 0, 0], [0, 100, 100, 100, 0], [100, 0, 0, 0, 100]]))",
+    "",
+    "main()"
+  ].join("\n");
+
+  var entrada = document.getElementById("entrada");
+  var saida = document.getElementById("saida");
+  var avisosEl = document.getElementById("avisos");
+  var copiadoEl = document.getElementById("copiado");
+  var ultimoCodigo = "";
+
+  function escapar(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function mostrar(resultado) {
+    ultimoCodigo = resultado.codigo;
+    saida.innerHTML = "";
+    if (!resultado.codigo.trim()) {
+      saida.innerHTML = '<span class="linha vazio">O código convertido aparece aqui.</span>';
+    } else {
+      resultado.codigo.replace(/\n$/, "").split("\n").forEach(function (l) {
+        var span = document.createElement("span");
+        span.className = "linha";
+        if (/NAO CONVERTIDO/.test(l)) span.className += " naoconv";
+        else if (/^\s*(andar|girar|virar|andar_continuo|parar|motor1|motor2)\(/.test(l)) span.className += " mov";
+        span.textContent = l;
+        saida.appendChild(span);
+      });
+    }
+    avisosEl.innerHTML = "";
+    var rotulos = { erro: "Atenção:", aviso: "Cuidado:", info: "Nota:" };
+    var ordem = { erro: 0, aviso: 1, info: 2 };
+    resultado.avisos.slice().sort(function (a, b) { return ordem[a.tipo] - ordem[b.tipo]; })
+      .forEach(function (a) {
+        var div = document.createElement("div");
+        div.className = "aviso tipo-" + a.tipo;
+        div.innerHTML = "<b>" + rotulos[a.tipo] + "</b>" + escapar(a.texto);
+        avisosEl.appendChild(div);
+      });
+    if (resultado.naoConvertidos.length) {
+      var div = document.createElement("div");
+      div.className = "aviso tipo-erro";
+      div.innerHTML = "<b>Sem equivalente:</b>" + resultado.naoConvertidos.map(function (t) {
+        return "<br><code>" + escapar(t) + "</code>";
+      }).join("");
+      avisosEl.appendChild(div);
+    }
+  }
+
+  function converterAgora() {
+    try {
+      mostrar(window.converterOpenRoberta(entrada.value));
+    } catch (e) {
+      mostrar({ codigo: "", avisos: [{ tipo: "erro", texto: "Não consegui converter: " + e.message }], naoConvertidos: [] });
+    }
+  }
+
+  var espera = null;
+  entrada.addEventListener("input", function () {
+    clearTimeout(espera);
+    espera = setTimeout(converterAgora, 300);
+  });
+  document.getElementById("converter").addEventListener("click", converterAgora);
+  document.getElementById("exemplo").addEventListener("click", function () {
+    entrada.value = EXEMPLO;
+    converterAgora();
+  });
+  document.getElementById("limpar").addEventListener("click", function () {
+    entrada.value = "";
+    converterAgora();
+    entrada.focus();
+  });
+  document.getElementById("copiar").addEventListener("click", function () {
+    if (!ultimoCodigo) return;
+    function ok() { copiadoEl.textContent = "Copiado!"; setTimeout(function () { copiadoEl.textContent = ""; }, 1800); }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(ultimoCodigo).then(ok, function () { copiarAntigo(); ok(); });
+    } else { copiarAntigo(); ok(); }
+  });
+  function copiarAntigo() {
+    var t = document.createElement("textarea");
+    t.value = ultimoCodigo;
+    document.body.appendChild(t);
+    t.select();
+    document.execCommand("copy");
+    document.body.removeChild(t);
+  }
+  document.getElementById("baixar").addEventListener("click", function () {
+    if (!ultimoCodigo) return;
+    var nome = (document.getElementById("nome").value || "programa.py").trim();
+    if (!/\.py$/i.test(nome)) nome += ".py";
+    var blob = new Blob([ultimoCodigo], { type: "text/x-python" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nome;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+})();
+</script>
+</body>
+</html>

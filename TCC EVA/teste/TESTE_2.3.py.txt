@@ -1,0 +1,5 @@
+# Convertido do Open Roberta para a eva_lib
+from eva_lib import *
+
+andar(15, velocidade=30)
+aguardar_parada()

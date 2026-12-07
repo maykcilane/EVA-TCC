@@ -1,0 +1,5 @@
+# Convertido do Open Roberta para a eva_lib
+from eva_lib import *
+while True:
+    andar(1, velocidade=30)  # andar sem parar: de 1 em 1 cm
+    aguardar_parada()

@@ -1,0 +1,10 @@
+# Convertido do Open Roberta para a eva_lib
+from eva_lib import *
+
+while True:
+    if botao_apertado():
+        mostrar_mensagem("BOTao PRESSIONADO")
+    else:
+        mostrar_mensagem("BOTao nao PRESSIONADO")
+
+

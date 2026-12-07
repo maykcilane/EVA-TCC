@@ -1,0 +1,24 @@
+# Convertido do Open Roberta para a eva_lib
+from eva_lib import *
+
+while not botao_apertado():
+    if ler_distancia_cm() < 15:
+        girar(90, velocidade=30, sentido="direita")
+        aguardar_parada()
+        andar(20, velocidade=30)
+        aguardar_parada()
+        girar(90, velocidade=30, sentido="esquerda")
+        aguardar_parada()
+        andar(50, velocidade=30)
+        aguardar_parada()
+        girar(90, velocidade=30, sentido="esquerda")
+        aguardar_parada()
+        andar(20, velocidade=30)
+        aguardar_parada()
+        girar(90, velocidade=30, sentido="direita")
+        aguardar_parada()
+    else:
+        andar(1, velocidade=30)  # andar sem parar: de 1 em 1 cm
+        aguardar_parada()
+mostrar_mensagem(str("EVA PARADO"))
+parar()

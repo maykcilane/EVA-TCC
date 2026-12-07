@@ -1,0 +1,51 @@
+# Seguidor de linha PROPORCIONAL com os 3 sensores IR
+# Aperte o botao para parar.
+import time
+from eva_lib import *
+
+BASE = 50      # velocidade das duas rodas na reta (1 a 100)
+KP = 1       # ganho: quanto maior, mais forte a correcao
+PRETO = 25     # abaixo de 25% o sensor esta vendo a linha (igual a ler_cor(1000))
+PASSOS = 20    # passos de cada comando
+
+# motor1 = roda esquerda, motor2 = roda direita
+
+botao_foi_apertado()   # limpa algum clique antigo
+ultimo_lado = "esquerda"
+
+while not botao_foi_apertado():
+    leitura = ler_percentual()      # 0 a 100 nos 3 sensores (preto = baixo)
+    esquerda = leitura["esquerda"]
+    centro = leitura["centro"]
+    direita = leitura["direita"]
+
+    if esquerda > PRETO and centro > PRETO and direita > PRETO:
+        # perdeu a linha: vira para o lado em que viu por ultimo
+        if ultimo_lado == "esquerda":
+            motor2(PASSOS, "frente", BASE)
+        else:
+            motor1(PASSOS, "frente", BASE)
+    else:
+        # erro: positivo = linha para a esquerda, negativo = para a direita
+        erro = direita - esquerda
+        correcao = KP * erro
+
+        vel_esq = int(BASE - correcao)
+        vel_dir = int(BASE + correcao)
+
+        # a velocidade tem que ficar entre 1 e 100
+        vel_esq = max(1, min(100, vel_esq))
+        vel_dir = max(1, min(100, vel_dir))
+
+        motor1(PASSOS, "frente", vel_esq)
+        motor2(PASSOS, "frente", vel_dir)
+
+        if erro > 0:
+            ultimo_lado = "esquerda"
+        elif erro < 0:
+            ultimo_lado = "direita"
+
+    time.sleep_ms(10)
+
+parar()
+mostrar_mensagem("EVA", "Parado")
